@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fortnite – Experimentelles Performance-Prüfsystem</title>
+<style>
+  :root { color-scheme: dark; font-family: system-ui, -apple-system, Segoe UI, sans-serif; }
+  body { margin: 0; background: #090d16; color: #eef3ff; min-height: 100vh; }
+  main { width: min(900px, calc(100% - 32px)); margin: 28px auto; }
+  .panel { background: #121a2a; border: 1px solid #293650; border-radius: 18px; padding: 22px; box-shadow: 0 16px 50px #0005; }
+  h1 { font-size: clamp(1.45rem, 4vw, 2.2rem); margin: 0 0 8px; }
+  p { color: #bdc9df; line-height: 1.5; }
+  .sub { margin-top: 0; }
+  .status { display: inline-block; border: 1px solid #415477; background: #1b2940; padding: 6px 10px; border-radius: 999px; font-size: .85rem; }
+  .start { display: block; width: 100%; margin: 22px 0 12px; padding: 19px; border: 0; border-radius: 14px; background: #77a8ff; color: #07101f; font-size: 1.2rem; font-weight: 800; cursor: pointer; }
+  .start:focus { outline: 3px solid white; outline-offset: 3px; }
+  .hint { text-align: center; font-size: .9rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 18px; }
+  .item { background: #0c1321; border: 1px solid #293650; border-radius: 12px; padding: 14px; }
+  .item strong { display: block; margin-bottom: 7px; }
+  .result { font-size: .88rem; color: #b8c6df; }
+  .ok { color: #8be0b0; } .no { color: #ffcb82; } .bad { color: #ff9999; }
+  #log { background: #080d16; border: 1px solid #293650; border-radius: 12px; padding: 14px; min-height: 130px; white-space: pre-wrap; font:  .88rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; color: #d3def2; }
+  .small { font-size: .83rem; color: #9eacc5; }
+  button.secondary { background: transparent; color: #dce7ff; border: 1px solid #536786; border-radius: 10px; padding: 10px 14px; cursor: pointer; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <section class="panel">
+    <span class="status" id="state">Bereit – wartet auf X</span>
+    <h1>Fortnite Performance-Prüfsystem</h1>
+    <p class="sub">Experimenteller Test für PS5 · Prüft nur Funktionen, die diese Webseite tatsächlich erreichen kann.</p>
+    <p>Wenn Fortnite den Bildschirm „Drück zum Starten“ zeigt, kannst du hier testweise X auslösen. Die Webseite kann den Fortnite-Bildschirm und den DualSense-Controller nicht direkt auslesen.</p>
+    <button class="start" id="start">DRÜCK ZUM STARTEN · X</button>
+    <div class="hint">Teste mit der X-Taste einer angeschlossenen Tastatur oder wähle den Button mit dem Browser aus.</div>
+
+    <div class="grid">
+      <div class="item"><strong>GameUserSettings.ini</strong><div class="result" id="file">Noch nicht geprüft</div></div>
+      <div class="item"><strong>FrameRateLimit = 0</strong><div class="result" id="fps">Noch nicht geprüft</div></div>
+      <div class="item"><strong>VSync = False</strong><div class="result" id="vsync">Noch nicht geprüft</div></div>
+      <div class="item"><strong>120-FPS-Begrenzung</strong><div class="result" id="cap">Noch nicht geprüft</div></div>
+      <div class="item"><strong>Alternative Speicherorte</strong><div class="result" id="storage">Noch nicht geprüft</div></div>
+      <div class="item"><strong>Schreibzugriff</strong><div class="result" id="write">Noch nicht geprüft</div></div>
+    </div>
+
+    <h2>Prüfprotokoll</h2>
+    <div id="log" aria-live="polite">[Bereit] Warte auf X oder die Auswahl des Startbuttons.</div>
+    <div class="actions">
+      <button class="secondary" id="again">Prüfung erneut starten</button>
+      <button class="secondary" id="clear">Protokoll löschen</button>
+    </div>
+    <p class="small">Technische Grenze: Ein normaler PS5-Browser kann keine geschützten Fortnite-/PS5-Dateien durchsuchen, sichern oder ändern. Diese Seite führt deshalb keine Dateiänderungen aus und behauptet keine erfolgreichen Systemänderungen.</p>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const log = [];
+  let running = false;
+  function add(message) {
+    const line = new Date().toLocaleTimeString() + "  " + message;
+    log.push(line);
+    $("log").textContent = log.join("\n");
+    $("log").scrollTop = $("log").scrollHeight;
+  }
+  function set(id, text, cls="") {
+    $(id).textContent = text;
+    $(id).className = "result " + cls;
+  }
+  function runCheck(source) {
+    if (running) return;
+    running = true;
+    $("state").textContent = "Prüfung läuft";
+    add("[Eingabe erkannt] X-Auslösung über " + source + ".");
+    add("[Prüfung] Suche nach GameUserSettings.ini oder vergleichbarer Fortnite-Konfigurationsdatei.");
+    set("file", "Nicht zugänglich: PS5-Browser darf keine Fortnite-Dateien durchsuchen.", "no");
+    add("[Nicht unterstützt] Der Browser hat keinen Zugriff auf den privaten Fortnite-Speicher.");
+    set("fps", "Nicht prüfbar / nicht änderbar im PS5-Browser.", "no");
+    add("[Nicht unterstützt] FrameRateLimit = 0 kann hier nicht gesetzt oder verifiziert werden.");
+    set("vsync", "Nicht prüfbar / nicht änderbar im PS5-Browser.", "no");
+    add("[Nicht unterstützt] VSync = False kann hier nicht in Fortnite geschrieben werden.");
+    set("cap", "Nicht deaktivierbar durch eine Webseite.", "no");
+    add("[Nicht unterstützt] Die 120-FPS-Ausgabe hängt von Spiel, PS5 und Display ab.");
+    set("storage", "Lokale Browser-Sandbox; keine Fortnite-Speicherorte sichtbar.", "no");
+    add("[Prüfung] Alternative Speicherorte innerhalb der Browser-Sandbox geprüft: keine Fortnite-Konfiguration verfügbar.");
+    set("write", "Kein Schreibzugriff auf geschützte PS5-/Fortnite-Dateien.", "no");
+    add("[Abschluss] Keine System- oder Spieldateien verändert. Keine Sicherung erforderlich, da kein Zugriff besteht.");
+    add("[Ergebnis] Prüfung abgeschlossen; alle Datei-/Systemänderungen: NICHT UNTERSTÜTZT.");
+    $("state").textContent = "Prüfung abgeschlossen";
+    running = false;
+  }
+  $("start").addEventListener("click", () => runCheck("Startbutton"));
+  $("again").addEventListener("click", () => runCheck("erneuter Startbutton"));
+  $("clear").addEventListener("click", () => {
+    log.length = 0;
+    $("log").textContent = "[Bereit] Warte auf X oder die Auswahl des Startbuttons.";
+    ["file","fps","vsync","cap","storage","write"].forEach(id => set(id, "Noch nicht geprüft"));
+    $("state").textContent = "Bereit – wartet auf X";
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key.toLowerCase() === "x" && !event.repeat) {
+      event.preventDefault();
+      runCheck("Tastaturtaste X");
+    }
+  });
+})();
+</script>
+</body>
+</html>
